@@ -1,0 +1,25 @@
+# MikroC generated files
+*.mcppi
+*.cfg
+*.dbg
+*.dct
+*.dlt
+*.hex
+*.asm
+*.lst
+*.bmk
+*.brk
+*.calltree
+*.cp
+*.log
+*.mcl
+*.user
+*.ini
+
+# OS generated files
+Thumbs.db
+Desktop.ini
+.DS_Store
+
+# Other
+*.bak
