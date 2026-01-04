@@ -41,7 +41,7 @@
 *   **Cooling**: Active Air Cooling required for Pump
 
 ## 5. Software Logic (Auto Mode)
-The "Auto" cycle is a state machine that transitions based on `tick_ms`.
+The "Auto" cycle is a state machine that transitions based on internal timer.
 *   **T = 0s - 30s**: Mode 1 (Warm up)
 *   **T = 30s - 60s**: Mode 2 (Deep)
 *   **T = 60s - 90s**: Mode 3 (Rhythmic)

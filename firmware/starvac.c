@@ -84,8 +84,6 @@ void interrupt() {
         TMR0IF_bit = 0;
         TMR0 = 6;       // Reload for 1ms
 
-        tick_ms++;      // Global system tick
-        
         if (current_state == STATE_RUNNING) {
             one_sec_counter++;
             sol_cout++; // Increment solenoid pattern counter (1 tick = 1ms)
