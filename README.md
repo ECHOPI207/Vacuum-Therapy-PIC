@@ -1,95 +1,70 @@
-# StarVac - Professional Vacuum Therapy System
+# StarVac — Vacuum Therapy Bench Prototype (2019 B.Sc. Graduation Project)
 
 ![License](https://img.shields.io/badge/license-MIT-blue.svg)
-![Status](https://img.shields.io/badge/status-Prototype-yellow.svg)
+![Status](https://img.shields.io/badge/status-Bench%20prototype-yellow.svg)
 ![Platform](https://img.shields.io/badge/platform-PIC%20Microcontroller-green.svg)
 
-**StarVac** is an embedded medical prototype designed to provide automated vacuum therapy (cupping) for physiotherapy and cosmetic applications. It features a robust control system that manages suction pressure, rhythmic pulsing, and safety limits.
+**StarVac** is a 2019 B.Sc. graduation project by **Mohamed Mostafa Mohamed** and **Michael Emil**: a PIC-controlled bench prototype that pulses a vacuum pump and an air-release solenoid valve on a timer, to explore automated cupping-style suction patterns.
+
+> **Not for use on people.** This is an uncertified student prototype. It has no pressure sensor, no pressure limit, and no medical certification of any kind. Do not apply it to a person.
 
 ---
 
-## 🔹 1. Project Concept
-### What does it do?
-The device creates controlled negative pressure (vacuum) on the skin using specialized cups. It alternates between "Suction" and "Release" phases to simulate manual massage.
+## What it actually does
 
-### Problem Solved
-Manual vacuum therapy (cupping) is labor-intensive and inconsistent. StarVac automates the process, ensuring precise timing, consistent rhythm, and safety, allowing therapists to treat multiple areas simultaneously.
+- A 12 V diaphragm vacuum pump (rated **-60 kPa**) evacuates the cups.
+- A **normally closed** 12 V solenoid valve vents the cups when energised; de-energised, it seals them.
+- The firmware pulses the valve in one of four timing patterns (or cycles through them in Auto) for a session of 5–45 minutes, with a vibration motor running alongside.
+- `Vent_Cups()` opens the valve for three seconds when a session is stopped, when it ends, and at power-on, so stopping releases the vacuum instead of sealing it in.
 
-### Why?
-To provide a low-cost, open-source alternative to expensive commercial vacuum therapy machines for educational and prototype development.
+## What it does not have
 
----
+- **No pressure sensor.** Nothing on the board measures the vacuum, so nothing caps it. The pump's -60 kPa rating is the only ceiling, and it is roughly three times the -18 to -20 kPa that regulated moving-cupping work reports using, and twice the -30 kPa at which a photoacoustic study observed capillary rupture and tissue oedema. The actual cup pressure was never measured.
+- **No safety interlock.** The STOP button is polled in the main loop; it is not an interrupt and does not cut power to the actuators.
+- **No fail-safe on power loss.** The valve is normally closed, so losing power mid-session seals the vacuum in the cups. Only a normally open valve fixes that; see [docs/RISK_ANALYSIS.md](docs/RISK_ANALYSIS.md).
+- **No watchdog, no fault detection, no calibration, no clinical testing, no certification** (no FDA, CE, or equivalent).
 
-## 🔹 2. Hardware Architecture
-The system is built on a modular PCB design:
+## Hardware
 
-*   **Microcontroller**: Microchip **PIC16F877A** (8-bit, 8MHz).
-*   **Display**: 16x2 Character LCD for real-time status (Mode, Timer, Alerts).
-*   **Input**: 4 Tactile Buttons (Start, Stop, Frequency Select, Time Select).
-*   **Actuators**:
-    *   **Vacuum Pump (12V)**: Generates suction.
-    *   **Solenoid Valve (12V)**: Controls the "Release" phase.
-    *   **Vibration Motor**: Adds physical massage.
-*   **Power**: 12V DC input regulated to 5V for logic circuits.
+*   **Microcontroller**: Microchip **PIC16F877A** (8-bit, 8 MHz).
+*   **Display**: 16x2 character LCD (mode, elapsed time).
+*   **Input**: 4 tactile buttons (Start, Stop, Frequency, Time).
+*   **Actuators**: 12 V vacuum pump (RC5), normally closed solenoid air-release valve (RC6), vibration motor (RC7), buzzer.
+*   **Power**: 12 V DC in, regulated to 5 V for logic.
 
----
+## Firmware
 
-## 🔹 3. Firmware Logic
-The firmware is written in **Embedded C** and utilizes a Finite State Machine (FSM):
+Embedded C (mikroC PRO for PIC), finite state machine, Timer0 1 ms tick.
 
-*   **Timekeeping**: Uses **Timer0** interrupts (1ms precision) for accurate countdowns and solenoid timing.
-*   **Solenoid Control**:
-    *   The solenoid toggles ON/OFF based on the selected "Frequency Mode".
-    *   Example (Fast Mode): 300ms Suction / 200ms Release.
-*   **Safety Logic**:
-    *   **Debouncing**: 200ms software delay prevents false button triggers.
-    *   **Emergency Stop**: Immediate interrupt of all actuators via the "STOP" button.
+Valve patterns — named by what the signal does, since energising the normally closed valve **vents** the cups and de-energising it **seals** them:
 
----
+| Mode | Venting | Sealed |
+|---|---|---|
+| 1 Fast | 300 ms | 200 ms |
+| 2 Slow | 1000 ms | 200 ms |
+| 3 Rhythmic | 500 ms | 200 ms |
+| 4 Deep | 2000 ms | 500 ms |
+| A Auto | cycles modes 1–4 every 30 s | |
 
-## 🔹 4. How to Operate
-1.  **Power On**: The LCD initializes and displays the "SET PARAMS" screen.
-2.  **Select Frequency**: Press `BTN_FREQ` to cycle through modes:
-    *   Mode 1: Fast (Surface)
-    *   Mode 2: Slow (Deep)
-    *   Mode 3: Rhythm
-    *   Mode 4: Intense
-    *   **Mode A**: Auto-Cycle (Changes pattern every 30s).
-3.  **Select Time**: Press `BTN_TIME` to set duration (5 - 45 minutes).
-4.  **Start**: Press `BTN_START`. The pump and solenoid will begin the selected pattern.
-5.  **Stop**: Press `BTN_STOP` at any time to release pressure and end the session.
-
----
-
-## 🔹 5. Gallery
+## Gallery
 
 | **PCB Design** | **Internal Wiring** |
 | :---: | :---: |
 | ![PCB Top](images/pcb_top.jpg) <br> ![PCB Bottom](images/pcb_bottom.jpg) | ![Wiring](images/prototype_inside.jpg) |
 
-| **Final Device** | **In Action** |
+| **Final Device** | **Bench Result** |
 | :---: | :---: |
 | ![Device](images/final_device.png) | ![Result](images/cupping_result_2.jpg) |
 
----
-
-## 🔹 6. Limitations & Disclaimer
-*   **Educational Use Only**: This project is a prototype and has **not** been certified by the FDA or CE for medical use.
-*   **Power Limits**: Designed for small 12V pumps; larger pumps require upgraded MOSFET drivers.
-*   **Safety**: Ensure proper electrical isolation when handling 12V/24V components.
-
----
-
-## 📂 Repository Structure
+## Repository Structure
 ```
-StarVac-Vacuum-Therapy/
-│
-├── firmware/          # Source Code (C) and Hex files
-├── hardware/          # BOM, Schematics (PDF/Images)
-├── docs/              # Flowcharts, Block Diagrams, Presentation
+Vacuum-Therapy-PIC/
+├── firmware/          # Embedded C source
+├── hardware/          # BOM, schematics, hardware spec
+├── docs/              # Architecture, data sheet, risk analysis, diagrams
 ├── images/            # Photos of the prototype
-└── README.md          # This file
+└── README.md
 ```
 
-## 📜 License
-This project is licensed under the **MIT License**.
+## License
+MIT. The licence covers the code and documentation; it is not a statement that the device is safe or fit for any therapeutic purpose.
