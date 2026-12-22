@@ -5,6 +5,12 @@ The StarVac system uses a **PIC Microcontroller** as the central processing unit
 
 ## 2. Microcontroller Connections (Pinout)
 
+> **The pump and motor rows below disagree with the schematics.** Sheet 2
+> shows the net that feeds the pump driver on sheet 4 leaving RC7, and nothing
+> on RC5; sheet 5 shows the cooling fan wired straight across +12 V with no
+> transistor and no pin. The table is kept as written because only the board
+> can settle which is right. RC6, the solenoid, is the same in both.
+
 | Pin | Name | Type | Connects To | Description |
 | :--- | :--- | :--- | :--- | :--- |
 | **RC0** | `BTN_STOP` | Input (Digital) | Push Button (N.O.) | Pulled down to GND (10kΩ). Active High. |

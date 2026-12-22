@@ -29,7 +29,7 @@
 *   **Microcontroller**: Microchip **PIC16F877A** (8-bit, 8 MHz).
 *   **Display**: 16x2 character LCD (mode, elapsed time).
 *   **Input**: 4 tactile buttons (Start, Stop, Frequency, Time).
-*   **Actuators**: 12 V vacuum pump (RC5), normally closed solenoid air-release valve (RC6), vibration motor (RC7), buzzer.
+*   **Actuators**: 12 V vacuum pump, normally closed solenoid air-release valve (RC6), vibration motor, buzzer. The pin table in `hardware/HARDWARE_SPEC.md` puts the pump on RC5 and the motor on RC7; the schematics put the pump on RC7 and leave RC5 unwired, with the cooling fan across +12 V and no pin at all. Only the board settles it, and the firmware drives both pins together, so a session starts and stops the pump either way.
 *   **Power**: 12 V DC in, regulated to 5 V for logic.
 
 ## Firmware

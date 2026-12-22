@@ -5,10 +5,27 @@
 // =============================================================================
 
 // --- Hardware Definitions ---
+//
+// Which pin drives the pump is not settled, so these keep their original
+// names. hardware/HARDWARE_SPEC.md says RC5 drives the pump and RC7 the
+// vibration motor. The schematics say something else:
+//   hardware/schematic/3. solenoid_driver.jpg  RC6 -> PC817 -> TIP31C -> SOLE(+/-)
+//   hardware/schematic/4. pump_driver.png      net MOTOR -> PC817 -> relay K1
+//   hardware/schematic/2. Microcontroller.jpg  net MOTOR leaves RC7; RC5 is unwired
+//   hardware/schematic/5. fan_driver.jpg       fan sits across +12V and GND,
+//                                              with no transistor and no pin
+// Read together, the pump hangs off RC7 and RC5 goes nowhere. Only the board
+// itself can settle it, so nothing here asserts either reading.
+//
+// It does not change what the firmware does: a session sets both RC5 and RC7,
+// and stopping, finishing or resetting clears both, so the pump starts and
+// stops with the session on either wiring. RC6 is the solenoid in the
+// schematic, in the spec and in the code, so the venting below is unaffected.
+//
 // Outputs
-#define pump        PORTC.RC5  // Vacuum pump (named for what it drives)
-#define solenoid    PORTC.RC6
-#define motor       PORTC.RC7
+#define fan         PORTC.RC5  // spec: vacuum pump; schematic: unwired
+#define solenoid    PORTC.RC6  // air-release valve, normally closed
+#define motor       PORTC.RC7  // spec: vibration motor; schematic: pump relay
 #define buzzer      PORTD.RD0
 
 // Inputs (Buttons)
@@ -265,7 +282,7 @@ void Beep(unsigned short duration_ms) {
 // The air-release valve is normally closed: de-energising it seals
 // whatever vacuum is in the cups. Venting means energising it.
 void Vent_Cups() {
-    pump = 0;
+    fan = 0;
     motor = 0;
     solenoid = 1;      // Valve open: cups vent to atmosphere
     Delay_ms(3000);
@@ -287,7 +304,7 @@ void Handle_Buttons() {
         auto_sub_mode = 1;
         
         // Hardware ON
-        pump = 1;
+        fan = 1;
         motor = 1;
         
         current_state = STATE_RUNNING;
