@@ -6,7 +6,7 @@
 
 // --- Hardware Definitions ---
 // Outputs
-#define fan         PORTC.RC5
+#define pump        PORTC.RC5  // Vacuum pump (named for what it drives)
 #define solenoid    PORTC.RC6
 #define motor       PORTC.RC7
 #define buzzer      PORTD.RD0
@@ -26,7 +26,6 @@
 typedef enum {
     STATE_IDLE,
     STATE_RUNNING,
-    STATE_PAUSED,   // Reserved for future
     STATE_FINISHED
 } MachineState;
 
@@ -34,7 +33,6 @@ typedef enum {
 MachineState current_state = STATE_IDLE;
 
 // Timing Variables (Volatile for ISR)
-volatile unsigned long tick_ms = 0; // System ticker (ms)
 volatile unsigned int  one_sec_counter = 0;
 
 // Therapy Variables
@@ -75,6 +73,7 @@ void Update_LCD_Running(void);
 void Handle_Buttons(void);
 void Process_Solenoid_Pattern(void);
 void Beep(unsigned short duration_ms);
+void Vent_Cups(void);
 
 // --- Interrupt Service Routine ---
 // Timer0 Configured for 1ms Interrupt (at 8MHz)
@@ -135,6 +134,7 @@ void Init_System() {
     LCD_Out(2, 1, "Initializing...");
     Delay_ms(1000);
     
+    Vent_Cups();       // Release any vacuum left from before power-off
     current_state = STATE_IDLE;
     update_static_text = 1;
     update_lcd = 1;
@@ -142,10 +142,12 @@ void Init_System() {
 
 // --- Solenoid Patterns ---
 // Adjusted to use ms logic for smoother operation
-// Mode 1: Fast Pulse (300ms ON, 200ms OFF)
-// Mode 2: Slow Pulse (1000ms ON, 200ms OFF)
-// Mode 3: Rhythmic (500ms ON, 200ms OFF)
-// Mode 4: Deep (2000ms ON, 500ms OFF)
+// The valve is normally closed, so solenoid = 1 VENTS the cups and
+// solenoid = 0 SEALS them under vacuum. Phases are named by that.
+// Mode 1: Fast Pulse (300ms venting, 200ms sealed)
+// Mode 2: Slow Pulse (1000ms venting, 200ms sealed)
+// Mode 3: Rhythmic (500ms venting, 200ms sealed)
+// Mode 4: Deep (2000ms venting, 500ms sealed)
 
 void Process_Solenoid_Pattern() {
     unsigned short mode_to_run = freq_val;
@@ -260,6 +262,16 @@ void Beep(unsigned short duration_ms) {
     buzzer = 0;
 }
 
+// The air-release valve is normally closed: de-energising it seals
+// whatever vacuum is in the cups. Venting means energising it.
+void Vent_Cups() {
+    pump = 0;
+    motor = 0;
+    solenoid = 1;      // Valve open: cups vent to atmosphere
+    Delay_ms(3000);
+    solenoid = 0;      // Valve closed again
+}
+
 void Handle_Buttons() {
     // START Button (RC1)
     if (BTN_START == 1 && current_state == STATE_IDLE) {
@@ -275,7 +287,7 @@ void Handle_Buttons() {
         auto_sub_mode = 1;
         
         // Hardware ON
-        fan = 1;
+        pump = 1;
         motor = 1;
         
         current_state = STATE_RUNNING;
@@ -288,10 +300,8 @@ void Handle_Buttons() {
         Beep(100);
         Delay_ms(DEBOUNCE_MS);
         
-        // Hardware OFF
-        fan = 0;
-        motor = 0;
-        solenoid = 0;
+        // Stop means release, not seal: vent the cups
+        Vent_Cups();
         
         current_state = STATE_IDLE;
         update_static_text = 1;
@@ -334,19 +344,17 @@ void main() {
             
             // Check Timer Limit
             if (minit >= ti_val) {
-                // Therapy Finished
-                fan = 0;
-                motor = 0;
-                solenoid = 0;
+                // Therapy Finished: vent before anything else
+                Vent_Cups();
                 
                 LCD_Cmd(_LCD_CLEAR);
                 LCD_Out(1, 1, "THERAPY DONE!");
                 
                 // Alarm
-                for (secnd = 0; secnd < 3; secnd++) {
+                { unsigned short i; for (i = 0; i < 3; i++) {
                     Beep(200);
                     Delay_ms(200);
-                }
+                } }
                 
                 Delay_ms(2000);
                 current_state = STATE_IDLE;
