@@ -26,3 +26,13 @@ current design.
 - The single most effective measurement change is a pressure sensor with a
   firmware cap well below the pump rating; until then hazard 1 stays open
   and the device stays a bench prototype.
+- **Which pin drives the pump is unverified.** `hardware/HARDWARE_SPEC.md`
+  puts the pump on RC5 and the vibration motor on RC7. The schematics say
+  otherwise: sheet 2 shows the net feeding the pump driver on sheet 4 leaving
+  RC7 with nothing on RC5, and sheet 5 shows the cooling fan across +12 V with
+  no transistor and no pin, so the microcontroller never switches it. Only the
+  board can settle this, so the firmware keeps the names it was built with and
+  asserts neither reading. It opens no hazard: a session sets both RC5 and RC7,
+  and `Vent_Cups()` clears both before it opens the valve, so the pump starts
+  and stops with the session either way. RC6 is the solenoid in every
+  document, so hazard 2 is unaffected.
